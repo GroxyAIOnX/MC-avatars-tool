@@ -1,0 +1,34 @@
+<!DOCTYPE html><html><head><meta charset="UTF-8"><title>MC Avatars</title><style>
+html,body{margin:0;padding:0;height:100%;background:#111;color:#eee;font-family:sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden;touch-action:none;user-select:none}
+h1{font-size:28px;margin:10px 0 4px}p{font-size:13px;margin:2px 0;text-align:center;max-width:90%}
+button{margin-top:10px;background:#fff;color:#111;border:none;padding:8px 16px;font-size:14px;border-radius:6px;cursor:pointer}
+#app,#downloadBtn,#copyBtn,#saveHtml{display:none}
+#circleFrame{width:200px;height:200px;border-radius:50%;border:6px solid transparent;border-image:linear-gradient(45deg,red,orange,yellow,green,blue,indigo,violet) 1;background:#222;background-size:cover;background-position:center;overflow:hidden;cursor:grab;margin:20px 0}
+#fileInput{display:none}
+</style></head><body>
+<div id="landing"><h1>MC Avatars</h1><p><em>Powered with JavaScript, HTML, and a little CSS magic</em></p><p>Made for cropping avatars without complex software.</p><p><strong>Trusted by 1000+ Minecraft players — Dotly approved</strong></p><p>Made by <strong>@softu</strong> — <a href="https://dotlycommunity20.vercel.app" target="_blank" style="color:#ccc">dotlycommunity20.vercel.app</a></p><button id="startBtn">Get Started</button></div>
+<div id="app"><div id="circleFrame" title="Click or drag image here"><input type="file" id="fileInput" accept="image/*"/></div><p>Drag or pinch/scroll to adjust</p><button id="downloadBtn">Download</button><button id="copyBtn">Copy</button><div style="margin-top:20px;text-align:center;font-size:13px;color:#aaa">Wanna go offline?<br><button id="saveHtml">Download latest client</button></div></div>
+<script>
+window.onload=()=>{const $=id=>document.getElementById(id),img=new Image();let offsetX=0,offsetY=0,scale=1,min=1,isDragging=false,startX=0,startY=0,touchDist=null,uploadEnabled=true;
+let avatarDataURL=null;window.getCroppedAvatarDataURL=()=>avatarDataURL;
+function draw(){const c=document.createElement("canvas");c.width=c.height=200;const x=c.getContext("2d");x.imageSmoothingEnabled=false;x.clearRect(0,0,200,200);x.drawImage(img,offsetX,offsetY,img.width*scale,img.height*scale);avatarDataURL=c.toDataURL("image/png");$("circleFrame").style.backgroundImage=`url(${avatarDataURL})`;return c}
+function directDownload(dataURL,name){try{const a=document.createElement("a");a.href=dataURL;a.download=name;a.style.display="none";document.body.appendChild(a);a.click();document.body.removeChild(a)}catch(e){alert("Download failed. Preview will open in new tab.");window.open(dataURL,"_blank")}}
+$("startBtn").onclick=()=>{$("landing").style.display="none";$("app").style.display="flex"};
+$("circleFrame").onclick=()=>{if(uploadEnabled)$("fileInput").click()};
+$("fileInput").onchange=e=>loadFile(e.target.files[0]);
+$("circleFrame").ondragover=e=>{if(uploadEnabled){e.preventDefault();$("circleFrame").style.opacity=0.5}};
+$("circleFrame").ondragleave=()=>{if(uploadEnabled)$("circleFrame").style.opacity=1};
+$("circleFrame").ondrop=e=>{if(uploadEnabled){e.preventDefault();$("circleFrame").style.opacity=1;loadFile(e.dataTransfer.files[0])}};
+function loadFile(file){if(!file)return;const r=new FileReader();r.onload=ev=>{img.onload=()=>{const s=200,sx=s/img.width,sy=s/img.height;scale=min=Math.min(sx,sy);offsetX=(s-img.width*scale)/2;offsetY=(s-img.height*scale)/2;draw();$("downloadBtn").style.display=$("copyBtn").style.display=$("saveHtml").style.display="inline-block";uploadEnabled=false};img.src=ev.target.result};r.readAsDataURL(file)}
+$("circleFrame").onmousedown=e=>{isDragging=true;startX=e.clientX;startY=e.clientY};
+window.onmousemove=e=>{if(!isDragging)return;offsetX+=e.clientX-startX;offsetY+=e.clientY-startY;startX=e.clientX;startY=e.clientY;draw()};
+window.onmouseup=()=>{isDragging=false};
+$("circleFrame").onwheel=e=>{if(!img.src)return;e.preventDefault();scale*=e.deltaY<0?1.05:0.95;scale=Math.max(min*0.5,Math.min(scale,5));draw()};
+$("circleFrame").ontouchstart=e=>{if(e.touches.length===1){isDragging=true;startX=e.touches[0].clientX;startY=e.touches[0].clientY}else if(e.touches.length===2){touchDist=Math.hypot(e.touches[0].clientX-e.touches[1].clientX,e.touches[0].clientY-e.touches[1].clientY)}};
+$("circleFrame").ontouchmove=e=>{e.preventDefault();if(e.touches.length===1&&isDragging){offsetX+=e.touches[0].clientX-startX;offsetY+=e.touches[0].clientY-startY;startX=e.touches[0].clientX;startY=e.touches[0].clientY;draw()}else if(e.touches.length===2){const d=Math.hypot(e.touches[0].clientX-e.touches[1].clientX,e.touches[0].clientY-e.touches[1].clientY);if(touchDist){scale*=d/touchDist;scale=Math.max(min*0.5,Math.min(scale,5));draw()}touchDist=d}};
+$("circleFrame").ontouchend=()=>{isDragging=false;touchDist=null};
+$("downloadBtn").onclick=()=>{if(avatarDataURL)directDownload(avatarDataURL,"mc-avatar.png")};
+$("copyBtn").onclick=()=>{if(avatarDataURL)navigator.clipboard.writeText(avatarDataURL).then(()=>{$("copyBtn").textContent="Copied!";setTimeout(()=>$("copyBtn").textContent="Copy",1500)})};
+$("saveHtml").onclick=()=>{const html=document.documentElement.outerHTML;const url="data:text/html;charset=utf-8,"+encodeURIComponent(html);directDownload(url,"mc-avatars-offline.html");$("saveHtml").textContent="Downloaded!";setTimeout(()=>$("saveHtml").textContent="Download latest client",2000)};
+};
+</script></body></html>
